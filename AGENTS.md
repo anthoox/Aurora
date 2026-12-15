@@ -44,7 +44,7 @@ Funcionalidades existentes:
 
 ## Objetivo actual
 
-Estamos trabajando en mejorar la experiencia de usuario, la identidad visual y la coherencia de la interfaz de Aurora. La siguiente etapa prioriza la revisión y mejora progresiva de la navegación, formularios, tablas, infolists, calendario interno, traducciones, iconos, etiquetas y estilos existentes, manteniendo separada la lógica de negocio y la infraestructura operativa.
+Estamos consolidando la gestión segura de usuarios, roles y permisos existentes (admin, manager y operator), manteniendo la identidad Aurora Indigo y sin reconstruir la arquitectura de autorización. La siguiente etapa prioriza UserResource, UserPolicy, protección del último administrador y la documentación verificable de la matriz actual, sin alterar las reglas comerciales.
 
 ## Forma de trabajar
 

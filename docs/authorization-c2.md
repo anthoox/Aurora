@@ -113,6 +113,30 @@ procedimiento durante el desarrollo.
 
 ## Compatibilidad y trabajo pendiente
 
+### Gestión administrativa de usuarios
+
+`UserResource` está reservado a `admin`. `UserPolicy` aplica la misma
+restricción en servidor para listar, crear, editar y eliminar; la visibilidad
+de la navegación o de los botones no es el control de seguridad.
+
+Los identificadores persistidos de rol siguen siendo `admin`, `manager` y
+`operator`; la interfaz muestra `Administrador`, `Gestor` y `Operador`. El
+selector de roles se valida también en las páginas antes de ejecutar
+`syncRoles`, por lo que un payload manipulado no puede asignar un rol ajeno.
+
+La eliminación masiva no se ofrece. Un administrador no puede eliminar su
+propia cuenta ni editarla para retirar su acceso, y nunca se puede eliminar ni
+degradar al último administrador. Estas comprobaciones se realizan en policy y
+en la página de edición, respectivamente.
+
+La eliminación y la sincronización de roles administrativos pasan por
+`UserAdministrationService`, que abre una transacción, bloquea las filas de
+administradores con `lockForUpdate()` y vuelve a comprobar actor, objetivo y
+recuento antes de modificar. Esto serializa eliminaciones y degradaciones
+concurrentes en MySQL; la prueba automatizada valida el re-chequeo
+transaccional, mientras que una carrera multiproceso real depende del servidor
+MySQL y no se ejecuta en cada suite aislada.
+
 - C2.3 implementada: createManual, createFromInteraction, updateManual, confirm,
   scheduleAndConfirm y delete tienen autorizacion. Las acciones personalizadas y
   las opciones de estado reflejan las mismas capacidades; una llamada manipulada

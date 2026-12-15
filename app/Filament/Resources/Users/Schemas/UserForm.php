@@ -33,10 +33,11 @@ class UserForm
                             ->label('Rol')
                             ->options([
                                 'admin' => 'Administrador',
-                                'manager' => 'Manager',
+                                'manager' => 'Gestor',
                                 'operator' => 'Operador',
                             ])
                             ->default('operator')
+                            ->disabled(fn (string $operation): bool => $operation === 'edit' && auth()->id() === auth()->user()?->getKey())
                             ->required()
                             ->native(false)
                             ->dehydrated(false),

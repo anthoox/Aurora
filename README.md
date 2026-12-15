@@ -340,6 +340,14 @@ Preparar Aurora para equipos.
 
 ## 13. Usuarios y roles
 
+Estado actual: los roles persistidos son `admin` (Administrador), `manager`
+(Gestor) y `operator` (Operador). La gestión de usuarios está restringida a
+administradores y la tabla permite buscar por nombre/correo, filtrar por rol y
+ordenar por fecha de alta. Los roles se validan en servidor; no existe edición
+dinámica de permisos ni eliminación masiva. Un administrador puede actualizar
+sus datos personales y contraseña, pero no eliminarse ni cambiar su propio rol.
+El sistema protege la eliminación y degradación del último administrador.
+
 ### Roles
 - [ ] Administrador
 - [ ] Comercial/Gestor
