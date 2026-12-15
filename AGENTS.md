@@ -44,7 +44,7 @@ Funcionalidades existentes:
 
 ## Objetivo actual
 
-Estamos consolidando la gestión segura de usuarios, roles y permisos existentes (admin, manager y operator), manteniendo la identidad Aurora Indigo y sin reconstruir la arquitectura de autorización. La siguiente etapa prioriza UserResource, UserPolicy, protección del último administrador y la documentación verificable de la matriz actual, sin alterar las reglas comerciales.
+Estamos implementando el módulo económico de Aurora sobre la arquitectura existente de Service, Source, service_source y Booking. La etapa prioriza modalidades de tarificación configurables, cálculo monetario preciso y configuración por origen, manteniendo la autorización, la identidad visual y las reservas históricas sin reinterpretarlas.
 
 ## Forma de trabajar
 

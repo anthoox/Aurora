@@ -10,7 +10,7 @@ class Service extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'description', 'price'];
+    protected $fillable = ['name', 'description', 'price', 'pricing_mode'];
 
     /**
      * Modos permitidos por el pivot cargado mediante Source::services().
@@ -42,6 +42,7 @@ class Service extends Model
             ->withPivot([
                 'description',
                 'price',
+                'pricing_mode',
                 'duration_minutes',
                 'is_active',
             ])
@@ -59,5 +60,10 @@ class Service extends Model
     public function bookings()
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function pricingTiers()
+    {
+        return $this->hasMany(ServicePricingTier::class);
     }
 }

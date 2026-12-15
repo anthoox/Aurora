@@ -41,6 +41,7 @@ class Source extends Model
             ->withPivot([
                 'description',
                 'price',
+                'pricing_mode',
                 'duration_minutes',
                 'is_active',
             ])
@@ -68,5 +69,10 @@ class Source extends Model
     public function availabilityExceptions(): HasMany
     {
         return $this->hasMany(SourceAvailabilityException::class);
+    }
+
+    public function pricingTiers(): HasMany
+    {
+        return $this->hasMany(ServicePricingTier::class);
     }
 }

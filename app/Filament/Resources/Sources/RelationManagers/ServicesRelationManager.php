@@ -7,6 +7,7 @@ use Filament\Actions\AttachAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -61,6 +62,11 @@ class ServicesRelationManager extends RelationManager
                             ->numeric()
                             ->prefix('€'),
 
+                        Select::make('pricing_mode')
+                            ->label('Modalidad de tarificación')
+                            ->options(['per_participant' => 'Por participante', 'fixed_booking' => 'Precio fijo por reserva', 'tiered' => 'Por tramos'])
+                            ->placeholder('Usar configuración general'),
+
                         TextInput::make('duration_minutes')
                             ->label('Duración')
                             ->helperText('Necesaria para ofrecer reservas con horarios disponibles.')
@@ -89,6 +95,11 @@ class ServicesRelationManager extends RelationManager
                             ->numeric()
                             ->prefix('€'),
 
+                        Select::make('pricing_mode')
+                            ->label('Modalidad de tarificación')
+                            ->options(['per_participant' => 'Por participante', 'fixed_booking' => 'Precio fijo por reserva', 'tiered' => 'Por tramos'])
+                            ->placeholder('Usar configuración general'),
+
                         TextInput::make('duration_minutes')
                             ->label('Duración')
                             ->helperText('Necesaria para ofrecer reservas con horarios disponibles.')
@@ -105,6 +116,7 @@ class ServicesRelationManager extends RelationManager
                         'description' => $record->pivot->description,
                         'price' => $record->pivot->price,
                         'duration_minutes' => $record->pivot->duration_minutes,
+                        'pricing_mode' => $record->pivot->pricing_mode,
                         'is_active' => $record->pivot->is_active,
                     ])
                     ->action(function ($record, array $data): void {
@@ -114,6 +126,7 @@ class ServicesRelationManager extends RelationManager
                                 'description' => $data['description'],
                                 'price' => $data['price'],
                                 'duration_minutes' => $data['duration_minutes'] ?? null,
+                                'pricing_mode' => $data['pricing_mode'] ?? null,
                                 'is_active' => $data['is_active'],
                             ]);
                         $this->dispatch('$refresh');

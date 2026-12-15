@@ -348,6 +348,11 @@ dinámica de permisos ni eliminación masiva. Un administrador puede actualizar
 sus datos personales y contraseña, pero no eliminarse ni cambiar su propio rol.
 El sistema protege la eliminación y degradación del último administrador.
 
+El módulo económico de servicios admite precio por participante, precio fijo por
+reserva y tramos con precio fijo de grupo o descuento porcentual. Incluye
+configuración general, personalización por origen y simulación no persistente.
+Promociones, pagos, descuentos manuales y facturación quedan fuera de esta fase.
+
 ### Roles
 - [ ] Administrador
 - [ ] Comercial/Gestor
