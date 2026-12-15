@@ -114,8 +114,8 @@ class ViewInteraction extends ViewRecord
                 ->disabled(fn () => ! $this->record->canBeEdited())
                 ->tooltip(
                     fn () => $this->record->canBeEdited()
-                    ? 'Editar interacciÃƒÂ³n'
-                    : 'Esta interacciÃƒÂ³n ya estÃƒÂ¡ cerrada'
+                    ? 'Editar interacción'
+                    : 'Esta interacción ya está cerrada'
                 )
                 ->color(fn () => $this->record->canBeEdited() ? 'primary' : 'gray'),
         ];

@@ -17,7 +17,8 @@ class Calendar extends Page
 
     protected static ?string $navigationLabel = 'Calendario';
 
-    protected static ?string $navigationParentItem = 'Reservas';
+    protected static string|\UnitEnum|null $navigationGroup = 'Operativa';
+    protected static ?int $navigationSort = 20;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
@@ -26,6 +27,11 @@ class Calendar extends Page
     public static function canAccess(array $parameters = []): bool
     {
         return auth()->user()?->can('viewAny', Booking::class) ?? false;
+    }
+
+    public static function shouldRegisterNavigation(array $parameters = []): bool
+    {
+        return false;
     }
 
     protected function getHeaderWidgets(): array

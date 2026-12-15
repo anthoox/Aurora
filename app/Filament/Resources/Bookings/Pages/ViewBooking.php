@@ -105,7 +105,7 @@ class ViewBooking extends ViewRecord
                 ->disabled(fn () => blank($this->record->customer->phone))
                 ->tooltip(
                     fn () => blank($this->record->customer->phone)
-                    ? 'Este cliente no tiene telÃƒÂ©fono registrado'
+                    ? 'Este cliente no tiene teléfono registrado'
                     : 'Contactar por WhatsApp'
                 )
                 ->url(function () {

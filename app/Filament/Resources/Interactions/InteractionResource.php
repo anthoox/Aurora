@@ -38,7 +38,8 @@ class InteractionResource extends Resource
 
     protected static ?string $navigationLabel = 'Interacciones';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'CRM';
+    protected static string|\UnitEnum|null $navigationGroup = 'Gestión comercial';
+    protected static ?int $navigationSort = 10;
 
     public static function table(Table $table): Table
     {
@@ -66,7 +67,7 @@ class InteractionResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Resumen del lead')
+                Section::make('Información comercial')
                     ->schema([
                         TextEntry::make('publicReferenceRecord.public_reference')
                             ->label('Referencia')
@@ -133,7 +134,7 @@ class InteractionResource extends Resource
                     ])
                     ->columns(2),
 
-                Section::make('Resumen del lead')
+                Section::make('Oferta comercial')
                     ->schema([
                         TextEntry::make('catalog_price')
                             ->label('Precio')

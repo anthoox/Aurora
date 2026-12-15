@@ -94,10 +94,10 @@ class BookingForm
                         Select::make('language')
                             ->label('Idioma')
                             ->options([
-                                'es' => 'EspaÃ±ol',
-                                'en' => 'InglÃ©s',
-                                'fr' => 'FrancÃ©s',
-                                'de' => 'AlemÃ¡n',
+                                'es' => 'Español',
+                                'en' => 'Inglés',
+                                'fr' => 'Francés',
+                                'de' => 'Alemán',
                                 'it' => 'Italiano',
                             ])
                             ->searchable(),

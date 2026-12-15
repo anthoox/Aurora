@@ -64,7 +64,8 @@ class CustomerResource extends Resource
 
     protected static ?string $navigationLabel = 'Clientes';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'CRM';
+    protected static string|\UnitEnum|null $navigationGroup = 'Gestión comercial';
+    protected static ?int $navigationSort = 20;
 
     public static function infolist(Schema $schema): Schema
     {

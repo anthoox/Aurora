@@ -62,10 +62,10 @@ class BookingsRelationManager extends RelationManager
                     ->sortable(),
 
                 TextColumn::make('duration')
-                    ->label('DuraciÃƒÂ³n')
+                    ->label('Duración')
                     ->state(function ($record): string {
                         if (! $record->starts_at || ! $record->ends_at) {
-                            return 'Sin duraciÃƒÂ³n';
+                            return 'Sin duración';
                         }
 
                         $hours = $record->starts_at->diffInHours($record->ends_at);

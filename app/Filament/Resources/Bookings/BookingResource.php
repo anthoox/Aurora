@@ -20,6 +20,16 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Filament\Resources\Bookings\RelationManagers\EventsRelationManager;
 class BookingResource extends Resource
 {
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return [
+            'filament.admin.resources.bookings.index',
+            'filament.admin.resources.bookings.create',
+            'filament.admin.resources.bookings.view',
+            'filament.admin.resources.bookings.edit',
+        ];
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->with('publicReferenceRecord');
@@ -29,8 +39,11 @@ class BookingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
     protected static ?string $navigationLabel = 'Reservas';
+    protected static ?string $modelLabel = 'reserva';
+    protected static ?string $pluralModelLabel = 'reservas';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'CRM';
+    protected static string|\UnitEnum|null $navigationGroup = 'Operativa';
+    protected static ?int $navigationSort = 10;
     protected static ?string $recordTitleAttribute = 'starts_at';
 
     public static function form(Schema $schema): Schema

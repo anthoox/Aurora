@@ -44,9 +44,7 @@ Funcionalidades existentes:
 
 ## Objetivo actual
 
-Estamos trabajando en la interfaz core del CRM.
-
-El siguiente paso importante es implementar o mejorar el Infolist de `InteractionResource` para visualizar los datos del lead de forma profesional antes de avanzar al módulo de reservas y Google Calendar.
+Estamos trabajando en mejorar la experiencia de usuario, la identidad visual y la coherencia de la interfaz de Aurora. La siguiente etapa prioriza la revisión y mejora progresiva de la navegación, formularios, tablas, infolists, calendario interno, traducciones, iconos, etiquetas y estilos existentes, manteniendo separada la lógica de negocio y la infraestructura operativa.
 
 ## Forma de trabajar
 

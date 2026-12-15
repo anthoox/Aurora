@@ -32,8 +32,13 @@ class UpcomingBookings extends TableWidget
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
 
-                TextColumn::make('customer.email')
-                    ->label('Cliente'),
+                TextColumn::make('customer.first_name')
+                    ->label('Cliente')
+                    ->state(fn (Booking $record): string => trim(implode(' ', array_filter([
+                        $record->customer?->first_name,
+                        $record->customer?->last_name,
+                    ]))) ?: 'Sin nombre')
+                    ->description(fn (Booking $record): string => $record->service?->name ?? 'Sin servicio'),
 
 
                 // TextColumn::make('source.name')
@@ -55,6 +60,7 @@ class UpcomingBookings extends TableWidget
                     ->label('Ver')
                     ->icon('heroicon-m-eye')
                     ->url(fn(Booking $record): string => "/admin/bookings/{$record->getKey()}"),
-            ]);
+            ])
+            ->paginated(false);
     }
 }

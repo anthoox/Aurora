@@ -32,7 +32,8 @@ class SourceResource extends Resource
 
     protected static ?string $navigationLabel = 'Fuentes';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'CRM';
+    protected static string|\UnitEnum|null $navigationGroup = 'Configuración';
+    protected static ?int $navigationSort = 20;
 
     public static function table(Table $table): Table
     {

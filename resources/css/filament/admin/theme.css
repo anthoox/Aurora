@@ -1,0 +1,41 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament';
+@source '../../../../resources/views/filament';
+
+:root {
+    --aurora-light-background: #f8fafc;
+    --aurora-light-surface: #ffffff;
+}
+
+.fi-body { background-color: var(--aurora-light-background); }
+.fi-sidebar { background-color: var(--aurora-light-surface); }
+.dark .fi-body { background-color: #10121b; }
+.dark .fi-sidebar { background-color: #141620; }
+
+.fi-wi-widget .ec {
+    --ec-border-color: color-mix(in srgb, #6366f1 22%, #cbd5e1);
+    --ec-button-active-bg-color: #6366f1;
+    --ec-button-active-border-color: #4f46e5;
+    --ec-button-active-text-color: #ffffff;
+    min-height: 0;
+}
+.dark .fi-wi-widget .ec {
+    --ec-border-color: #303344;
+    --ec-bg-color: #1b1e2b;
+    --ec-button-active-bg-color: #6366f1;
+    --ec-button-active-border-color: #818cf8;
+    --ec-button-active-text-color: #ffffff;
+}
+.fi-wi-widget .ec-toolbar { gap: .75rem; flex-wrap: wrap; }
+.fi-wi-widget .ec-button.ec-active { font-weight: 600; }
+.fi-wi-widget .ec-day-grid .ec-event { min-height: 2.25rem; }
+.fi-wi-widget .ec-event-time, .fi-wi-widget .ec-event-title { line-height: 1.35; }
+.fi-wi-widget .ec-event-title { overflow: hidden; text-overflow: ellipsis; }
+.fi-wi-widget .ec-event-time { color: #172554; font-weight: 700; }
+.fi-wi-widget .ec-event-title { color: #172554; font-weight: 600; }
+.dark .fi-wi-widget .ec-event-time, .dark .fi-wi-widget .ec-event-title { color: #ffffff; }
+.dark .fi-wi-widget .ec-header, .dark .fi-wi-widget .ec-all-day,
+.dark .fi-wi-widget .ec-body, .dark .fi-wi-widget .ec-days,
+.dark .fi-wi-widget .ec-day, .dark .fi-wi-widget .ec-day-head { border-color: #303344; }
+@media (max-width: 640px) { .fi-wi-widget .ec { min-height: 0; } }

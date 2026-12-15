@@ -31,7 +31,8 @@ class ContactMessageResource extends Resource
 
     protected static ?string $navigationLabel = 'Contactos';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'CRM';
+    protected static string|\UnitEnum|null $navigationGroup = 'Gestión comercial';
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {

@@ -9,9 +9,9 @@ class Analytics extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar';
 
-    protected static ?string $navigationLabel = 'Analytics';
+    protected static ?string $navigationLabel = 'Estadísticas';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Business';
+    protected static string|\UnitEnum|null $navigationGroup = 'Análisis de negocio';
 
     protected static ?int $navigationSort = 99;
 

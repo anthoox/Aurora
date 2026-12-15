@@ -13,6 +13,8 @@ class CreateBooking extends CreateRecord
 {
     use HandlesBookingValidation;
 
+    protected static ?string $title = 'Crear reserva';
+
     protected static string $resource = BookingResource::class;
 
     protected function handleRecordCreation(array $data): Model

@@ -17,7 +17,7 @@ class StatsOverview extends BaseWidget
     protected static ?int $sort = 1;
 
     // Esto dice que en una rejilla de 3, ocupe solo 1 espacio (verticalmente se apilarán)
-    protected int|string|array $columnSpan = 2;
+    protected int|string|array $columnSpan = 'full';
     protected function getStats(): array
     {
         $trendData = collect(range(6, 0))->map(function ($daysAgo) {
@@ -54,15 +54,25 @@ class StatsOverview extends BaseWidget
         return [
 
 
-            Stat::make('Clientes Únicos', Customer::count())
-                ->description('Base de datos total')
-                ->descriptionIcon('heroicon-m-users')
-                ->color('primary'),
+            Stat::make('Leads pendientes', $leadsPendientes)
+                ->description('Sin seguimiento en +24h')
+                ->descriptionIcon('heroicon-m-exclamation-triangle')
+                ->color($leadsPendientes > 0 ? 'warning' : 'success'),
 
-            Stat::make('Leads de Hoy', $leadsHoy)
+            Stat::make('Reservas de hoy', $reservasHoy)
+                ->description('Citas programadas para hoy')
+                ->descriptionIcon('heroicon-m-clock')
+                ->color($reservasHoy > 0 ? 'info' : 'gray'),
+
+            Stat::make('Nuevas solicitudes de hoy', $leadsHoy)
                 ->description($leadsHoy > 0 ? '¡Día productivo!' : 'Esperando entradas...')
                 ->descriptionIcon($leadsHoy > 0 ? 'heroicon-m-bolt' : 'heroicon-m-clock')
                 ->color($leadsHoy > 0 ? 'info' : 'gray'),
+
+            Stat::make('Clientes únicos', Customer::count())
+                ->description('Base de datos total')
+                ->descriptionIcon('heroicon-m-users')
+                ->color('primary'),
 
             // Stat::make('Nuevos Clientes Hoy', $clientesNuevosHoy)
             //     ->description('Personas que no conocíamos')
@@ -80,20 +90,10 @@ class StatsOverview extends BaseWidget
             //     ->descriptionIcon('heroicon-m-globe-alt'),
 
 
-            Stat::make('Leads pendientes', $leadsPendientes)
-                ->description('Sin seguimiento en +24h')
-                ->descriptionIcon('heroicon-m-exclamation-triangle')
-                ->color($leadsPendientes > 0 ? 'warning' : 'success'),
-
             // Stat::make('Reservas confirmadas', $reservasConfirmadas)
             //     ->description('Total confirmadas')
             //     ->descriptionIcon('heroicon-m-calendar-days')
             //     ->color('success'),
-
-            Stat::make('Reservas hoy', $reservasHoy)
-                ->description('Citas programadas para hoy')
-                ->descriptionIcon('heroicon-m-clock')
-                ->color($reservasHoy > 0 ? 'info' : 'gray'),
 
             Stat::make('Conversión', $tasaConversion . '%')
                 ->description('Leads vendidos / total leads')

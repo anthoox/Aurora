@@ -29,7 +29,8 @@ class ServiceResource extends Resource
     
     protected static ?string $navigationLabel = 'Servicios';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'CRM';
+    protected static string|\UnitEnum|null $navigationGroup = 'Configuración';
+    protected static ?int $navigationSort = 10;
     public static function table(Table $table): Table
     {
         return ServicesTable::configure($table);

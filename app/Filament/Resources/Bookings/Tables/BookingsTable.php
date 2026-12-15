@@ -25,11 +25,23 @@ class BookingsTable
                     ->label('ID interno')
                     ->formatStateUsing(fn ($state) => 'RES-'.$state)
                     ->searchable()
-                    ->sortable(),
-                TextColumn::make('customer.email')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('customer.first_name')
                     ->label('Cliente')
-                    ->searchable()
+                    ->state(fn ($record): string => trim(implode(' ', array_filter([
+                        $record->customer?->first_name,
+                        $record->customer?->last_name,
+                    ]))) ?: 'Sin nombre')
+                    ->searchable(['first_name', 'last_name'])
                     ->sortable(),
+
+                TextColumn::make('customer.email')
+                    ->label('Email')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('source.name')
                     ->label('Origen')
@@ -41,12 +53,8 @@ class BookingsTable
                     ->label('Servicio')
                     ->placeholder('Sin servicio')
                     ->sortable(),
-                TextColumn::make('service.created_at')
-                    ->label('Fecha creación')
-                    ->placeholder('Sin servicio')
-                    ->sortable(),
                 TextColumn::make('starts_at')
-                    ->label('Fecha Reserva')
+                    ->label('Fecha y hora')
                     ->dateTime('d/m/Y H:i')
                     ->placeholder('Hora pendiente')
                     ->sortable(),
@@ -55,7 +63,8 @@ class BookingsTable
                     ->label('Fecha solicitada')
                     ->date('d/m/Y')
                     ->placeholder('—')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('duration')
                     ->label('Duración')
@@ -78,7 +87,8 @@ class BookingsTable
                             : "{$hours} h {$remainingMinutes} min";
                     })
                     ->badge()
-                    ->color('gray'),
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('status')
                     ->label('Estado')
@@ -99,7 +109,8 @@ class BookingsTable
                         'Desde lead' => 'info',
                         'Manual' => 'gray',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->label('Creada')
                     ->dateTime('d/m/Y H:i')
@@ -112,6 +123,7 @@ class BookingsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('created_at', 'desc')
             ->filters([
                 Filter::make('pending_without_schedule')
                     ->label('Pendientes sin horario')

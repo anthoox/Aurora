@@ -18,7 +18,10 @@ class BookingsCalendar extends CalendarWidget
 {
     protected static ?int $sort = 2;
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = [
+        'default' => 1,
+        'xl' => 2,
+    ];
 
     protected string|HtmlString|bool|null $heading = 'Calendario de reservas';
     protected ?string $locale = 'es';
@@ -49,10 +52,19 @@ class BookingsCalendar extends CalendarWidget
     public function getHeading(): null|string|HtmlString
     {
         if (! $this->pageMode) {
-            return new HtmlString('<span>Calendario de reservas</span><a class="ml-4 text-sm underline" href="'.e(BookingResource::getUrl('calendar')).'">Ver calendario completo</a>');
+            return 'Calendario de reservas';
         }
 
-        return new HtmlString('<strong>Calendario de reservas</strong><span class="ml-4 text-sm text-gray-500">'
+        return 'Calendario de reservas';
+    }
+
+    public function getDescription(): null|string|HtmlString
+    {
+        if (! $this->pageMode) {
+            return null;
+        }
+
+        return new HtmlString('<span class="inline-flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-300">'
             .'<span class="mr-3"><span style="color:#f59e0b">●</span> Pendiente</span>'
             .'<span class="mr-3"><span style="color:#16a34a">●</span> Confirmada</span>'
             .'<span class="mr-3"><span style="color:#2563eb">●</span> Realizada</span>'
@@ -103,5 +115,13 @@ class BookingsCalendar extends CalendarWidget
     public function getEvents(FetchInfo $info): Collection|array
     {
         return app(BookingCalendarEvents::class)->forInterval($info, $this->serviceFilter, $this->statusFilter);
+    }
+
+    public function getOptions(): array
+    {
+        return [
+            ...parent::getOptions(),
+            'height' => $this->pageMode ? 'auto' : 420,
+        ];
     }
 }
