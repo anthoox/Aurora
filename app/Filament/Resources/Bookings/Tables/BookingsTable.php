@@ -101,6 +101,11 @@ class BookingsTable
                         'realizada' => 'info',
                         default => 'gray',
                     }),
+                TextColumn::make('currentEconomicSnapshot.final_amount')
+                    ->label('Importe')
+                    ->money('EUR')
+                    ->placeholder('Sin calcular')
+                    ->toggleable(),
                 TextColumn::make('booking_origin')
                     ->label('Tipo')
                     ->state(fn ($record): string => $record->interaction_id ? 'Desde lead' : 'Manual')

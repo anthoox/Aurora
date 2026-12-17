@@ -121,7 +121,7 @@ class BookingScheduler
                 }
             }
 
-            return Booking::create([
+            $booking = Booking::create([
                 'customer_id' => $customer->id,
                 'service_id' => $service->id,
                 'source_id' => $lockedSource->id,
@@ -133,7 +133,10 @@ class BookingScheduler
                 'status' => 'pendiente',
                 'customer_message' => $data['customer_message'] ?? null,
                 'custom_fields' => $data['custom_fields'] ?? null,
+                'participants_count' => (int) ($data['participants_count'] ?? 1),
             ]);
+            app(BookingEconomicService::class)->snapshot($booking);
+            return $booking;
         }, 3);
     }
 
@@ -183,20 +186,20 @@ class BookingScheduler
         return $data;
     }
 
-    public function createManual(array $data, ?User $actor = null, ?string $calendarOverrideReason = null): Booking
+    public function createManual(array $data, ?User $actor = null, ?string $calendarOverrideReason = null, array $economic = []): Booking
     {
         $this->authorizeManualCreation($data, $actor);
         if (isset($data['interaction_id'])) {
             throw new AuthorizationException('Utiliza la conversion desde la interaccion.');
         }
 
-        return $this->storeManualBooking($data, $actor, $calendarOverrideReason);
+        return $this->storeManualBooking($data, $actor, $calendarOverrideReason, $economic);
     }
 
     /** Shared persistence, reachable only after authorization of a manual entry point. */
-    private function storeManualBooking(array $data, User $actor, ?string $calendarOverrideReason = null): Booking
+    private function storeManualBooking(array $data, User $actor, ?string $calendarOverrideReason = null, array $economic = []): Booking
     {
-        return DB::transaction(function () use ($data, $actor, $calendarOverrideReason): Booking {
+        return DB::transaction(function () use ($data, $actor, $calendarOverrideReason, $economic): Booking {
             $this->lockServices([$data['service_id'] ?? null]);
             $this->authorizeManualCreation($data, $actor);
             $booking = new Booking(array_replace([
@@ -204,6 +207,19 @@ class BookingScheduler
             ], $data));
             $this->validateManual($booking, true, $actor, $calendarOverrideReason);
             $booking->save();
+            app(BookingEconomicService::class)->snapshot($booking, $actor);
+            if (($economic['custom_enabled'] ?? false) || ($economic['discount_enabled'] ?? false)) {
+                app(BookingEconomicService::class)->modify($booking, $actor,
+                    ($economic['custom_enabled'] ?? false) ? ($economic['custom_amount'] ?? null) : null,
+                    ($economic['discount_enabled'] ?? false) ? ($economic['discount_type'] ?? null) : null,
+                    ($economic['discount_enabled'] ?? false) ? ($economic['discount_value'] ?? null) : null,
+                    $economic['reason'] ?? null);
+                // La creación inicial conserva únicamente la instantánea definitiva;
+                // la instantánea de catálogo intermedia no es historial económico real.
+                $booking->economicSnapshots()->where('is_current', false)->delete();
+            } else {
+                app(BookingEconomicService::class)->snapshot($booking, $actor);
+            }
             if ($booking->status === 'confirmada') {
                 $booking->updateQuietly(['confirmation_cycle' => max(1, (int) $booking->confirmation_cycle)]);
                 app(BookingEmailDeliveryService::class)->createConfirmation($booking);
@@ -217,13 +233,13 @@ class BookingScheduler
         }, 3);
     }
 
-    public function updateManual(Booking $booking, array $data, ?User $actor = null, ?string $calendarOverrideReason = null, ?string $noticeOverrideReason = null): Booking
+    public function updateManual(Booking $booking, array $data, ?User $actor = null, ?string $calendarOverrideReason = null, ?string $noticeOverrideReason = null, array $economic = []): Booking
     {
         $gate = $this->manualGate($actor);
         $gate->authorize('update', $booking);
         $this->assertManualFields($data);
 
-        return DB::transaction(function () use ($booking, $data, $actor, $calendarOverrideReason, $noticeOverrideReason): Booking {
+        return DB::transaction(function () use ($booking, $data, $actor, $calendarOverrideReason, $noticeOverrideReason, $economic): Booking {
             $locked = $this->lockBooking($booking, $data['service_id'] ?? $booking->service_id);
             $gate = $this->manualGate($actor);
             $gate->authorize('update', $locked);
@@ -276,6 +292,9 @@ class BookingScheduler
                 ? ($locked->isDirty(['starts_at', 'ends_at', 'source_id', 'service_id']) ? 'schedule_and_confirm' : 'confirm')
                 : 'reschedule';
             $locked->save();
+            if (($economic['changed'] ?? false) === true) {
+                app(BookingEconomicService::class)->modify($locked, $actor, $economic['custom_amount'] ?? null, $economic['discount_type'] ?? null, $economic['discount_value'] ?? null, $economic['reason'] ?? null, (bool) ($economic['recalculate'] ?? false));
+            }
             if (! $wasConfirmed && $locked->status === 'confirmada') {
                 $locked->updateQuietly(['confirmation_cycle' => (int) $locked->confirmation_cycle + 1]);
                 app(BookingEmailDeliveryService::class)->createConfirmation($locked);

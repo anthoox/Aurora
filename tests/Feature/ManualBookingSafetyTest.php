@@ -407,11 +407,11 @@ class ManualBookingSafetyTest extends TestCase
         $this->employee();
         $a = $this->request(['booking_mode' => 'date_only', 'starts_at' => null, 'ends_at' => null]);
         Livewire::test(EditBooking::class, ['record' => $a->id])
-            ->fillForm(['notes' => 'Sin horario'])->call('save')->assertHasNoFormErrors();
+            ->fillForm(['notes' => 'Sin horario'])->assertHasNoFormErrors()->call('save');
         $this->assertNull($a->fresh()->starts_at);
         $b = $this->request();
         Livewire::test(EditBooking::class, ['record' => $b->id])
-            ->fillForm(['notes' => '45 minutos'])->call('save')->assertHasNoFormErrors();
+            ->fillForm(['notes' => '45 minutos'])->assertHasNoFormErrors()->call('save');
         $this->assertSame(45, (int) $b->fresh()->starts_at->diffInMinutes($b->fresh()->ends_at));
     }
 

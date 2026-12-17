@@ -13,6 +13,10 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Placeholder;
+use App\Services\BookingPriceCalculator;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Gate;
 
@@ -72,22 +76,9 @@ class BookingForm
                             ->preload()
                             ->placeholder('Selecciona primero un origen')
                             ->required(fn ($record) => ! $record),
-                        Select::make('participants_count')
+                        TextInput::make('participants_count')
                             ->label('Participantes')
-                            ->options([
-                                1 => '1 participante',
-                                2 => '2 participantes',
-                                3 => '3 participantes',
-                                4 => '4 participantes',
-                                5 => '5 participantes',
-                                6 => '6 participantes',
-                                7 => '7 participantes',
-                                8 => '8 participantes',
-                                9 => '9 participantes',
-                                10 => '10 participantes',
-                                15 => '15 participantes',
-                                20 => '20 participantes',
-                            ])
+                            ->numeric()->integer()->minValue(1)
                             ->default(1)
                             ->required(),
 
@@ -114,6 +105,29 @@ class BookingForm
                     ])
 
                     ->columns(2),
+
+                Section::make('Información económica')
+                    ->schema([
+Placeholder::make('economic_preview')->label('Cálculo automático')->content(function (Get $get, ?Booking $record, string $operation): string {
+                            if ($operation === 'edit' && $record?->currentEconomicSnapshot) {
+                                $s = $record->currentEconomicSnapshot;
+                                return "Modalidad: {$s->pricing_mode} · Base: {$s->base_amount} € · Estándar: {$s->standard_amount} € · Total: {$s->final_amount} €";
+                            }
+                            $service = $get('service_id') ? Service::find($get('service_id')) : null;
+                            $source = $get('source_id') ? \App\Models\Source::find($get('source_id')) : null;
+                            if (! $service || ! $source || ! $get('participants_count')) return 'Selecciona origen, servicio y participantes.';
+                            try { $r = app(BookingPriceCalculator::class)->calculate($service, $source, (int) $get('participants_count')); $base=(float)$r['total_amount']; $custom=$get('economic_custom_enabled') ? (float)($get('economic_custom_amount') ?? $base) : $base; $discount=$get('economic_discount_enabled') ? (float)($get('economic_discount_value') ?? 0) : 0; $discountAmount=$get('economic_discount_type') === 'fixed' ? $discount : round($custom*$discount/100,2); $final=max(0,$custom-$discountAmount); $mode=['per_participant'=>'Por participante','fixed_booking'=>'Precio fijo por reserva','tiered'=>'Por tramos'][$r['mode']] ?? $r['mode']; return "Modalidad: {$mode} · Ordinario: {$r['total_amount']} € · Descuento: ".number_format($discountAmount,2,'.','')." € · Importe final: ".number_format($final,2,'.','')." €"; }
+                            catch (\Throwable $e) { return 'La configuración económica no es válida.'; }
+                        })->live()->columnSpanFull(),
+                        Checkbox::make('economic_custom_enabled')->label('Establecer precio personalizado')->visible(fn (): bool => auth()->user()?->can('manageBookingEconomics') ?? false)->live()->afterStateUpdated(fn (Set $set): mixed => $set('economic_changed', true))->dehydrated(false),
+                        Checkbox::make('economic_changed')->label('Modificar condiciones económicas')->visible(fn (string $operation): bool => $operation === 'edit' && (auth()->user()?->can('manageBookingEconomics') ?? false))->live()->dehydrated(false),
+                        Checkbox::make('economic_recalculate')->label('Recalcular con catálogo actual')->visible(fn (Get $get): bool => (bool) $get('economic_changed') && (auth()->user()?->can('manageBookingEconomics') ?? false))->live()->dehydrated(false),
+                        TextInput::make('economic_custom_amount')->label('Precio personalizado')->numeric()->minValue(0)->prefix('€')->live()->afterStateUpdated(fn (Set $set): mixed => $set('economic_changed', true))->visible(fn (Get $get): bool => (bool) $get('economic_custom_enabled'))->dehydrated(false),
+                        Checkbox::make('economic_discount_enabled')->label('Aplicar descuento comercial')->visible(fn (): bool => auth()->user()?->can('manageBookingEconomics') ?? false)->live()->afterStateUpdated(fn (Set $set): mixed => $set('economic_changed', true))->dehydrated(false),
+                        Select::make('economic_discount_type')->label('Tipo de descuento')->options(['percentage'=>'Porcentual','fixed'=>'Importe fijo'])->live()->afterStateUpdated(fn (Set $set): mixed => $set('economic_changed', true))->visible(fn (Get $get): bool => (bool) $get('economic_discount_enabled'))->dehydrated(false),
+                        TextInput::make('economic_discount_value')->label('Valor del descuento')->numeric()->minValue(0)->live()->afterStateUpdated(fn (Set $set): mixed => $set('economic_changed', true))->visible(fn (Get $get): bool => (bool) $get('economic_discount_enabled'))->dehydrated(false),
+                        Textarea::make('economic_reason')->label('Motivo de modificación')->required(fn (Get $get): bool => (bool) $get('economic_custom_enabled') || (bool) $get('economic_discount_enabled'))->visible(fn (Get $get): bool => (bool) $get('economic_custom_enabled') || (bool) $get('economic_discount_enabled'))->dehydrated(false)->columnSpanFull(),
+                    ])->columns(2),
 
                 Section::make('Fecha y estado')
                     ->description('Las reservas pendientes no bloquean disponibilidad. Los plazos de antelación para reprogramar o cancelar afectan a reservas previamente confirmadas y se calculan respecto a su inicio original.')

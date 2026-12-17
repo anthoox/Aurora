@@ -39,6 +39,8 @@ final class CrmPermissions
 
     public const MANAGE_BOOKING_SETTINGS = 'bookings.manage-settings';
 
+    public const MANAGE_BOOKING_ECONOMICS = 'bookings.manage-economics';
+
     public static function forRole(string $role): array
     {
         $readAndCreate = [self::VIEW_INTERACTIONS, self::VIEW_BOOKINGS, self::VIEW_CUSTOMERS, self::CREATE_PENDING_BOOKING];
@@ -46,8 +48,8 @@ final class CrmPermissions
             self::CANCEL_BOOKING, self::UPDATE_CUSTOMER, self::CREATE_CUSTOMER, self::UPDATE_INTERACTION, self::CONVERT_CONTACT];
 
         return match ($role) {
-            'admin' => [...$management, self::MANAGE_PUBLIC_REFERENCES, self::OVERRIDE_BOOKING_CALENDAR, self::MANAGE_BOOKING_SETTINGS, self::OVERRIDE_BOOKING_NOTICE],
-            'manager' => $management,
+            'admin' => [...$management, self::MANAGE_PUBLIC_REFERENCES, self::OVERRIDE_BOOKING_CALENDAR, self::MANAGE_BOOKING_SETTINGS, self::OVERRIDE_BOOKING_NOTICE, self::MANAGE_BOOKING_ECONOMICS],
+            'manager' => [...$management, self::MANAGE_BOOKING_ECONOMICS],
             'operator' => $readAndCreate,
             default => [],
         };

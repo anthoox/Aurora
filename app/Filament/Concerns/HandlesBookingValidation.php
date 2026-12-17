@@ -4,6 +4,7 @@ namespace App\Filament\Concerns;
 
 use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Auth\Access\AuthorizationException;
 
 trait HandlesBookingValidation
 {
@@ -11,9 +12,11 @@ trait HandlesBookingValidation
     {
         try {
             return $operation();
-        } catch (ValidationException $exception) {
+        } catch (ValidationException|AuthorizationException $exception) {
             Notification::make()->title('No se pudo guardar la reserva')
-                ->body(collect($exception->errors())->flatten()->implode(' '))
+                ->body($exception instanceof ValidationException
+                    ? collect($exception->errors())->flatten()->implode(' ')
+                    : $exception->getMessage())
                 ->danger()->send();
             throw $exception;
         }

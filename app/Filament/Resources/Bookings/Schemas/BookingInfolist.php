@@ -141,6 +141,48 @@ class BookingInfolist
                     ])
                     ->columns(3),
 
+                Section::make('Información económica')
+                    ->visible(fn (Booking $record): bool => $record->currentEconomicSnapshot !== null)
+                    ->schema([
+                        TextEntry::make('currentEconomicSnapshot.pricing_mode')->label('Modalidad'),
+                        TextEntry::make('currentEconomicSnapshot.participants_count')->label('Participantes'),
+                        TextEntry::make('currentEconomicSnapshot.base_amount')->label('Precio base')->money('EUR'),
+                        TextEntry::make('currentEconomicSnapshot.standard_amount')->label('Importe estándar')->money('EUR'),
+                        TextEntry::make('currentEconomicSnapshot.catalog_amount')->label('Precio según catálogo')->money('EUR'),
+                        TextEntry::make('currentEconomicSnapshot.custom_amount')->label('Precio personalizado')->money('EUR')->placeholder('No aplicado'),
+                        TextEntry::make('currentEconomicSnapshot.discount_amount')->label('Descuento')->money('EUR')->placeholder('Sin descuento'),
+                        TextEntry::make('currentEconomicSnapshot.final_amount')->label('Importe final')->money('EUR')->weight('bold'),
+                        TextEntry::make('currentEconomicSnapshot.calculated_at')->label('Fecha de cálculo')->dateTime('d/m/Y H:i'),
+                        TextEntry::make('currentEconomicSnapshot.modification_reason')->label('Motivo')->placeholder('Cálculo automático')->columnSpanFull(),
+                    ])->columns(3),
+
+                Section::make('Histórico económico')
+                    ->visible(fn (Booking $record): bool => $record->economicSnapshots()->exists())
+                    ->schema([
+                        RepeatableEntry::make('economic_history')
+                            ->hiddenLabel()
+                            ->state(fn (Booking $record): array => $record->economicSnapshots()->with('modifiedBy')->latest('id')->get()->map(fn ($snapshot): array => [
+                                'calculated_at' => $snapshot->calculated_at,
+                                'final_amount' => $snapshot->final_amount,
+                                'catalog_amount' => $snapshot->catalog_amount,
+                                'custom_amount' => $snapshot->custom_amount,
+                                'discount_amount' => $snapshot->discount_amount,
+                                'responsible' => $snapshot->modifiedBy?->name ?? 'Cálculo automático',
+                                'reason' => $snapshot->modification_reason,
+                                'current' => $snapshot->is_current,
+                            ])->all())
+                            ->schema([
+                                TextEntry::make('calculated_at')->label('Fecha')->dateTime('d/m/Y H:i'),
+                                TextEntry::make('final_amount')->label('Importe final')->money('EUR'),
+                                TextEntry::make('catalog_amount')->label('Catálogo')->money('EUR'),
+                                TextEntry::make('custom_amount')->label('Personalizado')->money('EUR')->placeholder('No aplicado'),
+                                TextEntry::make('discount_amount')->label('Descuento')->money('EUR')->placeholder('Sin descuento'),
+                                TextEntry::make('responsible')->label('Responsable'),
+                                TextEntry::make('reason')->label('Motivo')->placeholder('Cálculo automático'),
+                                TextEntry::make('current')->label('Estado')->formatStateUsing(fn (bool $state): string => $state ? 'Vigente' : 'Histórica')->badge(),
+                            ])->columns(4),
+                    ]),
+
                 Section::make('Notas internas')
                     ->schema([
                         TextEntry::make('notes')

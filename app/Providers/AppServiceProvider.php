@@ -41,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
             && $user->checkPermissionTo(CrmPermissions::MANAGE_PUBLIC_REFERENCES, 'web'));
         Gate::define('manageBookingSettings', fn (User $user): bool => $user->hasRole('admin')
             && $user->checkPermissionTo(CrmPermissions::MANAGE_BOOKING_SETTINGS, 'web'));
+        Gate::define('manageBookingEconomics', fn (User $user): bool => $user->hasAnyRole(['admin', 'manager'])
+            && $user->checkPermissionTo(CrmPermissions::MANAGE_BOOKING_ECONOMICS, 'web'));
 
         Gate::policy(Booking::class, BookingPolicy::class);
         Gate::policy(Interaction::class, InteractionPolicy::class);

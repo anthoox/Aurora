@@ -82,4 +82,14 @@ class Booking extends Model
     {
         return $this->hasMany(BookingEvent::class);
     }
+
+    public function economicSnapshots()
+    {
+        return $this->hasMany(BookingEconomicSnapshot::class);
+    }
+
+    public function currentEconomicSnapshot()
+    {
+        return $this->hasOne(BookingEconomicSnapshot::class)->where('is_current', true);
+    }
 }

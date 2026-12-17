@@ -32,7 +32,7 @@ class BookingResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('publicReferenceRecord');
+        return parent::getEloquentQuery()->with(['publicReferenceRecord', 'currentEconomicSnapshot']);
     }
 
     protected static ?string $model = Booking::class;
