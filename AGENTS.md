@@ -42,9 +42,9 @@ Funcionalidades existentes:
 - Bulk actions para cambios masivos de estado.
 - Modelos con relaciones Eloquent y `$fillable`.
 
-## Objetivo actual
+## Objetivo actual — núcleo comercial
 
-Estamos implementando el módulo económico de Aurora sobre la arquitectura existente de Service, Source, service_source y Booking. La etapa prioriza modalidades de tarificación configurables, cálculo monetario preciso y configuración por origen, manteniendo la autorización, la identidad visual y las reservas históricas sin reinterpretarlas.
+Estamos integrando el motor económico publicado con las reservas, conservando instantáneas históricas, autorización y compatibilidad con entradas manuales y desde interacciones. No se alteran disponibilidad, calendario, notificaciones ni reservas históricas sin cálculo.
 
 ## Forma de trabajar
 

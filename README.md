@@ -2,9 +2,13 @@
 
 Aurora es un CRM inteligente desarrollado con **Laravel 12** y **Filament v4**. Su objetivo principal es centralizar la recepción de leads provenientes de diversas plataformas externas (WordPress, Landings, etc.), garantizando la integridad de los datos y evitando la duplicidad de clientes mediante un sistema de validación por email.
 
-## 🚀 Estado del Proyecto: Fase 1 (Arquitectura de Datos)
+## 🚀 Estado del Proyecto: fase económica cerrada; siguiente etapa, núcleo comercial
 
-Actualmente, el proyecto se encuentra en la fase de definición de modelos y recursos básicos.
+La gestión de reservas, instantáneas económicas y validaciones de precios está implementada y aplicada en desarrollo. La siguiente etapa es el núcleo comercial de tarifas y promociones, todavía no implementado.
+
+Los datos ficticios se generan de forma independiente con `Database\\Seeders\\DemoSeeder`; la configuración económica de demostración se ejecuta aparte con `Database\\Seeders\\EconomicDemoSeeder` después de aplicar la migración económica. Ambos seeders están documentados en `docs/demo-data.md`.
+
+El diseño del núcleo comercial está especificado en `docs/commercial-engine.md`. Su implementación queda pendiente.
 
 ### Pasos realizados hasta ahora:
 1.  **Instalación:** `composer create-project laravel/laravel:^12.0`
