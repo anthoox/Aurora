@@ -22,7 +22,7 @@ class CommercialRulesTable
     TextColumn::make('name')->label('Nombre')->searchable()->sortable(),
     TextColumn::make('type')->label('Tipo')->formatStateUsing(fn($s)=>$s instanceof CommercialRuleType?($s===CommercialRuleType::Tarifa?'Tarifa':'Promoción'):$s),
     TextColumn::make('mode')->label('Modalidad'),
-    TextColumn::make('value')->label('Valor')->suffix(' €'),
+    TextColumn::make('value')->label('Valor')->suffix(fn($record)=>$record?->mode === CommercialRuleMode::DescuentoPorcentual ? ' %' : ' €'),
     TextColumn::make('services.name')->label('Servicios')->listWithLineBreaks()->limitList(2),
     TextColumn::make('enabled')->label('Estado')->badge()->formatStateUsing(fn($s)=>$s?'Habilitada':'Deshabilitada'),
     TextColumn::make('created_at')->label('Creada')->dateTime('d/m/Y H:i')->sortable()->toggleable(isToggledHiddenByDefault:true),

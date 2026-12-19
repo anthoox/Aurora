@@ -85,4 +85,30 @@ class CommercialRuleCalculatorTest extends TestCase
         $this->assertContains('La tarifa supera el precio ordinario.', $result['warnings']); $this->assertSame($before, CommercialRule::count());
         $promo = $this->rule(CommercialRuleType::Promocion, CommercialRuleMode::DescuentoPorcentual, '33.33'); $this->assertSame('0.01', (new CommercialRuleCalculator)->calculate($s, $o, 1, [$promo])['final']);
     }
+
+    public function test_fixed_discounts_follow_percentage_group_even_with_higher_priority(): void
+    {
+        [$s, $o] = $this->pair();
+        $fixed = $this->rule(CommercialRuleType::Promocion, CommercialRuleMode::DescuentoFijoReserva, '10', ['priority' => 1]);
+        $percent = $this->rule(CommercialRuleType::Promocion, CommercialRuleMode::DescuentoPorcentual, '50', ['priority' => 99]);
+        $result = (new CommercialRuleCalculator)->calculate($s, $o, 1, [$fixed, $percent]);
+        $this->assertSame([2000, 1000], array_column($result['applied'], 'before'));
+        $this->assertSame([1000, 0], array_column($result['applied'], 'after'));
+    }
+
+    public function test_custom_price_cannot_be_combined_with_manual_discount_payload(): void
+    {
+        [$s, $o] = $this->pair();
+        $this->expectException(InvalidArgumentException::class);
+        (new CommercialRuleCalculator)->calculate($s, $o, 1, null, ['custom_price'=>'10', 'type'=>'fixed', 'value'=>'1', 'authorized'=>true]);
+    }
+
+    public function test_invalid_manual_payloads_and_participants_are_rejected(): void
+    {
+        [$s, $o] = $this->pair();
+        $calculator = new CommercialRuleCalculator();
+        foreach ([[0, null], [1, ['authorized'=>true, 'type'=>'fixed']], [1, ['authorized'=>true, 'type'=>'percentage', 'value'=>'101']]] as [$participants, $manual]) {
+            try { $calculator->calculate($s, $o, $participants, null, $manual); $this->fail('Se esperaba una excepción de validación.'); } catch (InvalidArgumentException) { $this->assertTrue(true); }
+        }
+    }
 }
