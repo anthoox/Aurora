@@ -42,9 +42,9 @@ Funcionalidades existentes:
 - Bulk actions para cambios masivos de estado.
 - Modelos con relaciones Eloquent y `$fillable`.
 
-## Objetivo actual — núcleo comercial
+## Objetivo actual — validación del recurso Filament Tarifas y promociones
 
-Estamos integrando el motor económico publicado con las reservas, conservando instantáneas históricas, autorización y compatibilidad con entradas manuales y desde interacciones. No se alteran disponibilidad, calendario, notificaciones ni reservas históricas sin cálculo.
+El recurso Filament «Tarifas y promociones» está implementado para consulta y configuración por administradores y gestores. El siguiente trabajo será validar visualmente y estabilizar este bloque; no se integra todavía con reservas.
 
 ## Forma de trabajar
 

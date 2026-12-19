@@ -60,7 +60,51 @@ eliminarán columnas ni históricos.
 
 ## Pendientes técnicos
 
+## Bloque 2: motor
+
+`CommercialRuleEligibilityService` devuelve reglas habilitadas y compatibles sin
+persistir ni aplicar cambios. Comprueba alcance, participantes y los intervalos
+independientes de contratación y realización. `CommercialRuleCalculator` calcula
+en memoria el precio ordinario, una tarifa sustitutiva y descuentos en orden de
+prioridad e identificador, devolviendo reglas, importes intermedios, advertencias
+y total final. No integra todavía reservas, snapshots ni Filament.
+
 Quedan por concretar el esquema exacto de condiciones, la interfaz para resolver
 conflictos compatibles, el formato de advertencias, la auditoría detallada y el
 procedimiento para habilitar reglas migradas. Este documento no decide esos
 detalles funcionales.
+
+## Validación del bloque 2
+
+El motor valida todas las reglas seleccionadas mediante CommercialRuleEligibilityService
+antes de calcular. La aplicación es determinista: tarifa sustitutiva, promociones
+ordenadas por prioridad e identificador y, finalmente, descuento manual autorizado.
+Los importes se manejan en céntimos enteros con redondeo half-up; un precio no
+configurado no se convierte en cero. El cálculo no persiste datos ni aplica los
+tramos históricos de ServicePricingTier.
+
+Resultados en MySQL aislado:
+
+- CommercialRuleFoundationTest: 8 tests, 22 assertions.
+- CommercialRuleEligibilityTest: 5 tests, 15 assertions.
+- CommercialRuleCalculatorTest: 8 tests, 18 assertions.
+- BookingPriceCalculatorTest: 10 tests, 18 assertions.
+- BookingEconomicSnapshotTest: 10 tests, 25 assertions.
+
+La validación funcional del recurso Filament se completó con 5 tests y 21
+assertions. También se confirmó CommercialRuleFoundationTest con 8 tests y 22
+assertions. Se corrigió la inyección del parámetro query en la consulta de la
+tabla, que provocaba un error de renderizado en Filament.
+
+## Recurso Filament Tarifas y promociones
+
+Disponible en /admin/commercial-rules, dentro de Gestión comercial. Incluye
+listado, consulta, creación, edición, eliminación lógica y restauración. La
+configuración está protegida por CommercialRulePolicy: administradores y
+gestores pueden modificar; operadores solo consultar. Las asociaciones
+específicas de servicios y orígenes se muestran separadas de los alcances
+universales y las reglas nuevas aparecen deshabilitadas por defecto.
+La consulta individual de cada regla utiliza un Infolist nativo de Filament 4 y
+es exclusivamente de lectura. Tras incorporar permisos comerciales nuevos,
+debe ejecutarse de forma controlada RolesSeeder y limpiarse la caché de
+permisos para que los roles existentes reciban la matriz actualizada.
