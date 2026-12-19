@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\CommercialRuleMode;
+use App\Enums\CommercialRuleType;
+use App\Models\Service;
+use App\Models\Source;
+use InvalidArgumentException;
+
+final class CommercialRuleCalculator
+{
+    public function calculate(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
+    {
+        $selected = $rules ?? [];
+        $ids = [];
+        foreach ($selected as $rule) {
+            if (in_array($rule->id, $ids, true)) {
+                throw new InvalidArgumentException('Reglas duplicadas.');
+            }
+            $ids[] = $rule->id;
+            if (($reason = (new CommercialRuleEligibilityService())->reason($rule, array_merge(compact('service', 'source', 'participants'), $context ?? []))) !== null) {
+                throw new InvalidArgumentException(sprintf('Regla no elegible [%s]: %s', $rule->id ?? 'sin-id', $reason));
+            }
+        }
+        $ordinary = $this->ordinary($service, $source, $participants);
+        $tariffs = array_values(array_filter($selected, fn ($r) => $r->type === CommercialRuleType::Tarifa));
+        if (count($tariffs) > 1) throw new InvalidArgumentException('Solo puede aplicarse una tarifa sustitutiva.');
+        $promos = array_values(array_filter($selected, fn ($r) => $r->type === CommercialRuleType::Promocion));
+        if (count($selected) > 1 && collect($selected)->contains(fn ($r) => ! $r->stackable)) {
+            throw new InvalidArgumentException('Todas las reglas combinadas deben ser acumulables.');
+        }
+        $current = $ordinary ?? 0;
+        $applied = [];
+        $warnings = [];
+        if ($tariffs) {
+            $before = $current;
+            $current = $this->amount($tariffs[0], $participants);
+            $applied[] = ['rule' => $tariffs[0], 'before' => $before, 'after' => $current];
+            if ($ordinary !== null && $current > $ordinary) $warnings[] = 'La tarifa supera el precio ordinario.';
+        }
+        usort($promos, fn ($a, $b) => [$a->priority, $a->id] <=> [$b->priority, $b->id]);
+        foreach ($promos as $rule) {
+            if ($ordinary === null && ! $tariffs) throw new InvalidArgumentException('Precio ordinario no configurado.');
+            $before = $current;
+            $current = $this->discount($rule, $current, $participants);
+            $applied[] = ['rule' => $rule, 'before' => $before, 'after' => $current];
+        }
+        if ($manual) {
+            if (! ($manual['authorized'] ?? false)) throw new InvalidArgumentException('Descuento manual no autorizado.');
+            if ($selected && collect($selected)->contains(fn ($r) => ! $r->stackable)) {
+                throw new InvalidArgumentException('El descuento manual requiere reglas acumulables.');
+            }
+            if (array_key_exists('custom_price', $manual)) {
+                if ($selected) throw new InvalidArgumentException('El precio personalizado es incompatible con reglas comerciales.');
+                $before = $current;
+                $current = $this->money((string) $manual['custom_price']);
+                $applied[] = ['rule' => 'custom_price', 'before' => $before, 'after' => $current];
+            }
+            if (array_key_exists('type', $manual) || array_key_exists('value', $manual)) {
+                $before = $current;
+                $current = $this->manual($current, $manual);
+                $applied[] = ['rule' => 'manual', 'before' => $before, 'after' => $current];
+            }
+        }
+        if ($ordinary === null && ! $tariffs && ! array_key_exists('custom_price', $manual ?? [])) throw new InvalidArgumentException('Precio ordinario no configurado.');
+        return ['ordinary' => $ordinary === null ? null : number_format($ordinary / 100, 2, '.', ''), 'final' => number_format($current / 100, 2, '.', ''), 'applied' => $applied, 'warnings' => $warnings];
+    }
+
+    private function ordinary(Service $service, Source $source, int $participants): ?int
+    {
+        $pivot = $source->services()->whereKey($service)->first()?->pivot;
+        $value = $pivot?->price ?? $service->price;
+        if ($value === null) return null;
+        $cents = $this->money((string) $value);
+        $mode = $pivot?->pricing_mode ?? $service->pricing_mode ?? 'fixed_booking';
+        return $mode === 'fixed_booking' ? $cents : $cents * $participants;
+    }
+    private function amount($rule, int $participants): int { $cents = $this->money((string) $rule->value); return $rule->mode === CommercialRuleMode::PrecioParticipante ? $cents * $participants : $cents; }
+    private function discount($rule, int $current, int $participants): int { return match ($rule->mode) { CommercialRuleMode::DescuentoPorcentual => $this->percent($current, (string) $rule->value), CommercialRuleMode::DescuentoFijoParticipante => max(0, $current - $this->money((string) $rule->value) * $participants), default => max(0, $current - $this->money((string) $rule->value)), }; }
+    private function manual(int $current, array $manual): int { return ($manual['type'] ?? 'fixed') === 'percentage' ? $this->percent($current, (string) $manual['value']) : max(0, $current - $this->money((string) $manual['value'])); }
+    private function percent(int $cents, string $value): int { $parts = explode('.', trim($value), 2); $basis = ((int) $parts[0] * 100) + (int) str_pad(substr($parts[1] ?? '', 0, 2), 2, '0'); return intdiv($cents * (10000 - $basis) + 5000, 10000); }
+    private function money(string $value): int { [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, ''); return (int) $whole * 100 + (int) str_pad(substr($fraction, 0, 2), 2, '0'); }
+}
