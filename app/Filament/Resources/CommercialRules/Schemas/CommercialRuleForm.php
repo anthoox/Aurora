@@ -57,7 +57,7 @@ class CommercialRuleForm
   if(!$service||!$source||$participants<1)return 'Selecciona un servicio, un origen y un número de participantes válido.';
   try {
    $rule=new CommercialRule(['type'=>$get('type'),'mode'=>$get('mode'),'value'=>$get('value'),'all_services'=>(bool)$get('all_services'),'all_sources'=>(bool)$get('all_sources'),'enabled'=>false]);
-   $result=app(CommercialRuleSimulationService::class)->simulate($rule,$service,$source,$participants,['contract_date'=>$get('simulation_contract_date'),'booking_date'=>$get('simulation_booking_date')]);
+   $result=app(CommercialRuleSimulationService::class)->simulate($rule,$service,$source,$participants,['contract_date'=>$get('simulation_contract_date'),'booking_date'=>$get('simulation_booking_date'),'service_ids'=>(array)($get('services')??[]),'source_ids'=>(array)($get('sources')??[])]);
    $ordinary=$result['ordinary']===null?'Sin precio configurado':self::formatMoney($result['ordinary']); $final=self::formatMoney($result['final']);
    [$whole,$fraction]=array_pad(explode('.',$result['final'],2),2,'0'); $cents=((int)$whole*100)+(int)str_pad(substr($fraction,0,2),2,'0'); $per=self::formatMoney(number_format(intdiv($cents+intdiv($participants,2),$participants)/100,2,'.',''));
    $saving=$result['ordinary']!==null&&$cents<=(((int)explode('.',$result['ordinary'])[0])*100+(int)str_pad(substr(explode('.',$result['ordinary'])[1]??'0',0,2),2,'0'))?number_format((1-($cents/((((int)explode('.',$result['ordinary'])[0])*100)+(int)str_pad(substr(explode('.',$result['ordinary'])[1]??'0',0,2),2,'0'))))*100,2,',','').' %':'No disponible';

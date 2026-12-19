@@ -12,6 +12,21 @@ final class CommercialRuleCalculator
 {
     public function calculate(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
     {
+        foreach ($rules ?? [] as $rule) {
+            if (! $rule->exists || $rule->trashed() || ! $rule->enabled) {
+                throw new InvalidArgumentException('Las reglas deben estar persistidas y habilitadas para el cálculo real.');
+            }
+        }
+        return $this->calculateInternal($service, $source, $participants, $rules, $manual, $context);
+    }
+
+    public function calculateDraft(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
+    {
+        return $this->calculateInternal($service, $source, $participants, $rules, $manual, array_merge($context ?? [], ['simulation' => true]));
+    }
+
+    private function calculateInternal(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
+    {
         if ($participants < 1) throw new InvalidArgumentException('Los participantes deben ser un entero positivo.');
         $selected = $rules ?? [];
         $ids = [];
@@ -90,6 +105,6 @@ final class CommercialRuleCalculator
     private function discount($rule, int $current, int $participants): int { return match ($rule->mode) { CommercialRuleMode::DescuentoPorcentual => $this->percent($current, (string) $rule->value), CommercialRuleMode::DescuentoFijoParticipante => max(0, $current - $this->money((string) $rule->value) * $participants), default => max(0, $current - $this->money((string) $rule->value)), }; }
     private function manual(int $current, array $manual): int { return ($manual['type'] ?? 'fixed') === 'percentage' ? $this->percent($current, (string) $manual['value']) : max(0, $current - $this->money((string) $manual['value'])); }
     private function percent(int $cents, string $value): int { $basis = $this->percentageBasis($value); if ($basis > 10000) throw new InvalidArgumentException('El porcentaje debe estar entre 0 y 100.'); return intdiv($cents * (10000 - $basis) + 5000, 10000); }
-    private function percentageBasis(string $value): int { if (! preg_match('/^\d+(?:\.\d{1,4})?$/', $value)) throw new InvalidArgumentException('El porcentaje no es válido.'); [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, ''); return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0'); }
-    private function money(string $value): int { if (! preg_match('/^\d+(?:\.\d{1,4})?$/', $value)) throw new InvalidArgumentException('El importe no es válido.'); [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, ''); return (int) $whole * 100 + (int) str_pad(substr($fraction, 0, 2), 2, '0'); }
+    private function percentageBasis(string $value): int { if (! preg_match('/^\d+(?:\.(?:\d{1,2}0*))?$/', $value)) throw new InvalidArgumentException('El porcentaje debe tener como máximo dos decimales significativos.'); [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, ''); return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0'); }
+    private function money(string $value): int { if (! preg_match('/^\d+(?:\.(?:\d{1,2}0*))?$/', $value)) throw new InvalidArgumentException('El importe debe tener como máximo dos decimales significativos.'); [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, ''); return (int) $whole * 100 + (int) str_pad(substr($fraction, 0, 2), 2, '0'); }
 }

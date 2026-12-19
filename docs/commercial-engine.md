@@ -124,3 +124,16 @@ simulación. Sus campos son no persistibles y utilizan el estado actual del
 formulario para invocar CommercialRuleSimulationService. La simulación puede
 usar reglas no guardadas o deshabilitadas únicamente en este contexto; las
 operaciones reales continúan exigiendo elegibilidad y habilitación.
+## Correcciones técnicas finales
+
+El cálculo real exige reglas persistidas, habilitadas y no eliminadas. La
+simulación usa exclusivamente calculateDraft(), permite asociaciones hipotéticas
+del formulario y no persiste cambios. Los argumentos canónicos de servicio,
+origen y participantes no pueden ser sobrescritos por el contexto.
+
+Los importes y porcentajes admiten como máximo dos decimales significativos;
+los ceros de relleno del casteo decimal son válidos y las precisiones superiores
+se rechazan. El cálculo conserva céntimos enteros y redondeo half-up.
+
+Regresiones finales: 52 tests y 140 assertions, sin fallos, en MySQL aislado.
+El siguiente objetivo es el bloque 4.1, integración comercial con reservas.

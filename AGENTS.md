@@ -42,9 +42,9 @@ Funcionalidades existentes:
 - Bulk actions para cambios masivos de estado.
 - Modelos con relaciones Eloquent y `$fillable`.
 
-## Objetivo actual — simulador comercial interactivo
+## Objetivo actual — integración comercial con reservas
 
-El recurso «Tarifas y promociones» incorpora un simulador comercial informativo basado en los servicios de dominio. No se integra todavía con reservas.
+La separación entre calculate() y calculateDraft(), las asociaciones hipotéticas y la protección de argumentos canónicos están validadas. El siguiente objetivo es el bloque 4.1: integración comercial con reservas.
 
 ## Forma de trabajar
 
