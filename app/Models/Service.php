@@ -66,4 +66,5 @@ class Service extends Model
     {
         return $this->hasMany(ServicePricingTier::class);
     }
+    public function commercialRules() { return $this->belongsToMany(CommercialRule::class); }
 }

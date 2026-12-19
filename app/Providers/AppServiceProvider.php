@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Booking;
 use App\Models\ContactMessage;
+use App\Models\CommercialRule;
 use App\Models\Customer;
 use App\Models\Interaction;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Observers\BookingObserver;
 use App\Observers\InteractionObserver;
 use App\Policies\BookingPolicy;
 use App\Policies\ContactMessagePolicy;
+use App\Policies\CommercialRulePolicy;
 use App\Policies\CustomerPolicy;
 use App\Policies\InteractionPolicy;
 use App\Support\CrmPermissions;
@@ -48,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Interaction::class, InteractionPolicy::class);
         Gate::policy(Customer::class, CustomerPolicy::class);
         Gate::policy(ContactMessage::class, ContactMessagePolicy::class);
+        Gate::policy(CommercialRule::class, CommercialRulePolicy::class);
         Interaction::observe(InteractionObserver::class);
         Booking::observe(BookingObserver::class);
     }

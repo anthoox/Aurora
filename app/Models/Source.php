@@ -75,4 +75,5 @@ class Source extends Model
     {
         return $this->hasMany(ServicePricingTier::class);
     }
+    public function commercialRules(): BelongsToMany { return $this->belongsToMany(CommercialRule::class); }
 }

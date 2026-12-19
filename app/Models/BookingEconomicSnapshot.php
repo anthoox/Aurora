@@ -7,4 +7,5 @@ class BookingEconomicSnapshot extends Model
     protected $casts = ['is_current'=>'boolean','tier_snapshot'=>'array','calculated_at'=>'datetime'];
     public function booking() { return $this->belongsTo(Booking::class); }
     public function modifiedBy() { return $this->belongsTo(User::class, 'modified_by'); }
+    public function commercialRules() { return $this->hasMany(BookingEconomicSnapshotRule::class); }
 }

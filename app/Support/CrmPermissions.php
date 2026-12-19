@@ -40,6 +40,10 @@ final class CrmPermissions
     public const MANAGE_BOOKING_SETTINGS = 'bookings.manage-settings';
 
     public const MANAGE_BOOKING_ECONOMICS = 'bookings.manage-economics';
+    public const VIEW_COMMERCIAL_RULES = 'commercial-rules.view';
+    public const MANAGE_COMMERCIAL_RULES = 'commercial-rules.manage';
+    public const APPLY_COMMERCIAL_RULES = 'bookings.apply-commercial-rules';
+    public const OVERRIDE_COMMERCIAL_RULES = 'bookings.override-commercial-rules';
 
     public static function forRole(string $role): array
     {
@@ -48,9 +52,9 @@ final class CrmPermissions
             self::CANCEL_BOOKING, self::UPDATE_CUSTOMER, self::CREATE_CUSTOMER, self::UPDATE_INTERACTION, self::CONVERT_CONTACT];
 
         return match ($role) {
-            'admin' => [...$management, self::MANAGE_PUBLIC_REFERENCES, self::OVERRIDE_BOOKING_CALENDAR, self::MANAGE_BOOKING_SETTINGS, self::OVERRIDE_BOOKING_NOTICE, self::MANAGE_BOOKING_ECONOMICS],
-            'manager' => [...$management, self::MANAGE_BOOKING_ECONOMICS],
-            'operator' => $readAndCreate,
+            'admin' => [...$management, self::MANAGE_PUBLIC_REFERENCES, self::OVERRIDE_BOOKING_CALENDAR, self::MANAGE_BOOKING_SETTINGS, self::OVERRIDE_BOOKING_NOTICE, self::MANAGE_BOOKING_ECONOMICS, self::VIEW_COMMERCIAL_RULES, self::MANAGE_COMMERCIAL_RULES, self::APPLY_COMMERCIAL_RULES, self::OVERRIDE_COMMERCIAL_RULES],
+            'manager' => [...$management, self::MANAGE_BOOKING_ECONOMICS, self::VIEW_COMMERCIAL_RULES, self::MANAGE_COMMERCIAL_RULES, self::APPLY_COMMERCIAL_RULES, self::OVERRIDE_COMMERCIAL_RULES],
+            'operator' => [...$readAndCreate, self::VIEW_COMMERCIAL_RULES, self::APPLY_COMMERCIAL_RULES],
             default => [],
         };
     }
