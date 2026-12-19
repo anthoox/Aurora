@@ -42,9 +42,9 @@ Funcionalidades existentes:
 - Bulk actions para cambios masivos de estado.
 - Modelos con relaciones Eloquent y `$fillable`.
 
-## Objetivo actual — validación del recurso Filament Tarifas y promociones
+## Objetivo actual — simulador comercial interactivo
 
-El recurso Filament «Tarifas y promociones» está implementado para consulta y configuración por administradores y gestores. El siguiente trabajo será validar visualmente y estabilizar este bloque; no se integra todavía con reservas.
+El recurso «Tarifas y promociones» incorpora un simulador comercial informativo basado en los servicios de dominio. No se integra todavía con reservas.
 
 ## Forma de trabajar
 

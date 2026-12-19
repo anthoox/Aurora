@@ -20,7 +20,7 @@ final class CommercialRuleCalculator
                 throw new InvalidArgumentException('Reglas duplicadas.');
             }
             $ids[] = $rule->id;
-            if (($reason = (new CommercialRuleEligibilityService())->reason($rule, array_merge(compact('service', 'source', 'participants'), $context ?? []))) !== null) {
+            if (($reason = (new CommercialRuleEligibilityService())->reason($rule, array_merge($context ?? [], compact('service', 'source', 'participants')))) !== null) {
                 throw new InvalidArgumentException(sprintf('Regla no elegible [%s]: %s', $rule->id ?? 'sin-id', $reason));
             }
         }

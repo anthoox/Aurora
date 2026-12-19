@@ -10,6 +10,11 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Forms\Components\Placeholder;
+use App\Models\Service;
+use App\Models\Source;
+use App\Models\CommercialRule;
+use App\Services\CommercialRuleSimulationService;
 class CommercialRuleForm
 {
  public static function configure(Schema $schema): Schema { return $schema->components([
@@ -37,6 +42,28 @@ class CommercialRuleForm
    TextInput::make('priority')->label('Prioridad')->numeric()->integer()->default(0)->required(),
    Toggle::make('enabled')->label('Habilitada')->default(false),
   ])->columns(3),
+  Section::make('Simulador comercial')->schema([
+   Select::make('simulation_service_id')->label('Servicio')->options(fn()=>Service::orderBy('name')->pluck('name','id'))->searchable()->live(),
+   Select::make('simulation_source_id')->label('Origen')->options(fn()=>Source::orderBy('name')->pluck('name','id'))->searchable()->live(),
+   TextInput::make('simulation_participants')->label('Participantes')->numeric()->integer()->minValue(1)->default(1)->live(),
+   DatePicker::make('simulation_contract_date')->label('Fecha de contratación')->default(now()->toDateString())->live(),
+   DatePicker::make('simulation_booking_date')->label('Fecha de realización')->default(now()->toDateString())->live(),
+   Placeholder::make('simulation_result')->label('Resultado')->content(fn(Get $get)=>self::simulationResult($get))->columnSpanFull(),
+  ])->columns(2)->columnSpanFull()->collapsible(),
  ]); }
+ private static function simulationResult(Get $get): string
+ {
+  $service=Service::find($get('simulation_service_id')); $source=Source::find($get('simulation_source_id')); $participants=(int)$get('simulation_participants');
+  if(!$service||!$source||$participants<1)return 'Selecciona un servicio, un origen y un número de participantes válido.';
+  try {
+   $rule=new CommercialRule(['type'=>$get('type'),'mode'=>$get('mode'),'value'=>$get('value'),'all_services'=>(bool)$get('all_services'),'all_sources'=>(bool)$get('all_sources'),'enabled'=>false]);
+   $result=app(CommercialRuleSimulationService::class)->simulate($rule,$service,$source,$participants,['contract_date'=>$get('simulation_contract_date'),'booking_date'=>$get('simulation_booking_date')]);
+   $ordinary=$result['ordinary']===null?'Sin precio configurado':self::formatMoney($result['ordinary']); $final=self::formatMoney($result['final']);
+   [$whole,$fraction]=array_pad(explode('.',$result['final'],2),2,'0'); $cents=((int)$whole*100)+(int)str_pad(substr($fraction,0,2),2,'0'); $per=self::formatMoney(number_format(intdiv($cents+intdiv($participants,2),$participants)/100,2,'.',''));
+   $saving=$result['ordinary']!==null&&$cents<=(((int)explode('.',$result['ordinary'])[0])*100+(int)str_pad(substr(explode('.',$result['ordinary'])[1]??'0',0,2),2,'0'))?number_format((1-($cents/((((int)explode('.',$result['ordinary'])[0])*100)+(int)str_pad(substr(explode('.',$result['ordinary'])[1]??'0',0,2),2,'0'))))*100,2,',','').' %':'No disponible';
+   return "Precio ordinario: {$ordinary}\nImporte final: {$final}\nEquivalente por participante: {$per}\nAhorro: {$saving}";
+  } catch(\Throwable $e) { return 'No se puede simular con la configuración actual: '.$e->getMessage(); }
+ }
+ private static function formatMoney(string $value): string { return number_format((float)$value,2,',','.').' €'; }
  private static function modes(?string $type): array { return $type==='tarifa'?['fixed_booking'=>'Precio fijo por reserva','per_participant'=>'Precio por participante']:['percentage_discount'=>'Descuento porcentual','fixed_discount_booking'=>'Descuento fijo por reserva','fixed_discount_participant'=>'Descuento fijo por participante']; }
 }

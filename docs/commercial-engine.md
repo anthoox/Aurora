@@ -108,3 +108,19 @@ La consulta individual de cada regla utiliza un Infolist nativo de Filament 4 y
 es exclusivamente de lectura. Tras incorporar permisos comerciales nuevos,
 debe ejecutarse de forma controlada RolesSeeder y limpiarse la caché de
 permisos para que los roles existentes reciban la matriz actualizada.
+## Plantillas comerciales
+
+El catálogo en memoria CommercialRuleTemplates ofrece seis configuraciones
+iniciales: descuento porcentual, descuento fijo por reserva, descuento fijo por
+participante, tarifa especial para grupos, precio especial por participante y
+promoción de temporada. Se precargan en el formulario existente mediante el
+parámetro de plantilla, permanecen deshabilitadas y no acumulables, y no crean
+registros hasta guardar explícitamente. Para añadir una plantilla futura se
+incorpora una entrada al catálogo, sin migración ni modelo nuevo.
+## Simulador comercial
+
+El formulario de Tarifas y promociones incluye una sección plegable de
+simulación. Sus campos son no persistibles y utilizan el estado actual del
+formulario para invocar CommercialRuleSimulationService. La simulación puede
+usar reglas no guardadas o deshabilitadas únicamente en este contexto; las
+operaciones reales continúan exigiendo elegibilidad y habilitación.
