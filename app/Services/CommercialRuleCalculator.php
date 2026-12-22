@@ -17,15 +17,15 @@ final class CommercialRuleCalculator
                 throw new InvalidArgumentException('Las reglas deben estar persistidas y habilitadas para el cálculo real.');
             }
         }
-        return $this->calculateInternal($service, $source, $participants, $rules, $manual, $context);
+        return $this->calculateInternal($service, $source, $participants, $rules, $manual, $context, false);
     }
 
     public function calculateDraft(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
     {
-        return $this->calculateInternal($service, $source, $participants, $rules, $manual, array_merge($context ?? [], ['_draft_token' => new \stdClass()]));
+        return $this->calculateInternal($service, $source, $participants, $rules, $manual, $context, true);
     }
 
-    private function calculateInternal(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
+    private function calculateInternal(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null, bool $draft = false): array
     {
         if ($participants < 1) throw new InvalidArgumentException('Los participantes deben ser un entero positivo.');
         $selected = $rules ?? [];
@@ -35,7 +35,7 @@ final class CommercialRuleCalculator
                 throw new InvalidArgumentException('Reglas duplicadas.');
             }
             $ids[] = $rule->id;
-            if (($reason = (new CommercialRuleEligibilityService())->reason($rule, array_merge($context ?? [], compact('service', 'source', 'participants')))) !== null) {
+            if (($reason = (new CommercialRuleEligibilityService())->reason($rule, array_merge($context ?? [], compact('service', 'source', 'participants')), $draft)) !== null) {
                 throw new InvalidArgumentException(sprintf('Regla no elegible [%s]: %s', $rule->id ?? 'sin-id', $reason));
             }
         }

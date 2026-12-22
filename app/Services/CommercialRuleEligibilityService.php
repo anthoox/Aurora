@@ -3,8 +3,8 @@ namespace App\Services;
 use App\Models\CommercialRule; use App\Models\Service; use App\Models\Source; use Carbon\Carbon;
 class CommercialRuleEligibilityService {
  public function compatible(array $context): array { return CommercialRule::withTrashed()->where('enabled',true)->get()->filter(fn(CommercialRule $r)=>$this->reason($r,$context)===null)->values()->all(); }
- public function reason(CommercialRule $r,array $c): ?string {
-  $draft=is_object($c['_draft_token']??null); if($r->trashed()||(!$r->enabled&&!$draft))return 'Regla no habilitada.';
+ public function reason(CommercialRule $r,array $c,bool $draft=false): ?string {
+  if($r->trashed()||(!$r->enabled&&!$draft))return 'Regla no habilitada.';
   $p=(int)($c['participants']??0); if($p<1||($r->min_participants!==null&&$p<$r->min_participants)||($r->max_participants!==null&&$p>$r->max_participants))return 'Participantes fuera del límite.';
   $service=$c['service'] instanceof Service?$c['service']->id:(int)$c['service']; $source=$c['source'] instanceof Source?$c['source']->id:(int)$c['source'];
   $serviceIds=array_map('intval',(array)($c['service_ids']??[])); $sourceIds=array_map('intval',(array)($c['source_ids']??[]));
