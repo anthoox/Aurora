@@ -1,69 +1,16 @@
 <?php
 namespace App\Filament\Resources\CommercialRules\Schemas;
-use App\Enums\CommercialRuleMode;
-use App\Enums\CommercialRuleType;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Forms\Components\Placeholder;
-use App\Models\Service;
-use App\Models\Source;
-use App\Models\CommercialRule;
-use App\Services\CommercialRuleSimulationService;
-class CommercialRuleForm
-{
- public static function configure(Schema $schema): Schema { return $schema->components([
-  Section::make('Información general')->schema([
-   TextInput::make('name')->label('Nombre')->required(),
-   Textarea::make('description')->label('Descripción'),
-   Select::make('type')->label('Tipo')->options(['tarifa'=>'Tarifa','promocion'=>'Promoción'])->required()->live(),
-   Select::make('mode')->label('Modalidad')->options(fn(Get $get)=>self::modes($get('type')))->required()->live(),
-   TextInput::make('value')->label(fn(Get $get)=>$get('mode')==='percentage_discount'?'Porcentaje':'Valor')->numeric()->minValue(0)->required(),
-  ]),
-  Section::make('Condiciones')->schema([
-   Toggle::make('all_services')->label('Todos los servicios')->default(true)->live(),
-   Select::make('services')->label('Servicios seleccionados')->relationship('services','name')->multiple()->searchable()->preload()->visible(fn(Get $get)=>!$get('all_services'))->required(fn(Get $get)=>!$get('all_services')),
-   Toggle::make('all_sources')->label('Todos los orígenes')->default(true)->live(),
-   Select::make('sources')->label('Orígenes seleccionados')->relationship('sources','name')->multiple()->searchable()->preload()->visible(fn(Get $get)=>!$get('all_sources'))->required(fn(Get $get)=>!$get('all_sources')),
-   TextInput::make('min_participants')->label('Participantes mínimos')->numeric()->integer()->minValue(1),
-   TextInput::make('max_participants')->label('Participantes máximos')->numeric()->integer()->minValue(1),
-  ])->columns(2),
-  Section::make('Vigencia')->schema([
-   DatePicker::make('contract_starts_at')->label('Contratación desde'), DatePicker::make('contract_ends_at')->label('Contratación hasta'),
-   DatePicker::make('booking_starts_at')->label('Realización desde'), DatePicker::make('booking_ends_at')->label('Realización hasta'),
-  ])->columns(2),
-  Section::make('Comportamiento')->schema([
-   Toggle::make('stackable')->label('Acumulable')->default(false),
-   TextInput::make('priority')->label('Prioridad')->numeric()->integer()->default(0)->required(),
-   Toggle::make('enabled')->label('Habilitada')->default(false),
-  ])->columns(3),
-  Section::make('Simulador comercial')->schema([
-   Select::make('simulation_service_id')->label('Servicio')->options(fn()=>Service::orderBy('name')->pluck('name','id'))->searchable()->live(),
-   Select::make('simulation_source_id')->label('Origen')->options(fn()=>Source::orderBy('name')->pluck('name','id'))->searchable()->live(),
-   TextInput::make('simulation_participants')->label('Participantes')->numeric()->integer()->minValue(1)->default(1)->live(),
-   DatePicker::make('simulation_contract_date')->label('Fecha de contratación')->default(now()->toDateString())->live(),
-   DatePicker::make('simulation_booking_date')->label('Fecha de realización')->default(now()->toDateString())->live(),
-   Placeholder::make('simulation_result')->label('Resultado')->content(fn(Get $get)=>self::simulationResult($get))->columnSpanFull(),
-  ])->columns(2)->columnSpanFull()->collapsible(),
- ]); }
- private static function simulationResult(Get $get): string
- {
-  $service=Service::find($get('simulation_service_id')); $source=Source::find($get('simulation_source_id')); $participants=(int)$get('simulation_participants');
-  if(!$service||!$source||$participants<1)return 'Selecciona un servicio, un origen y un número de participantes válido.';
-  try {
-   $rule=new CommercialRule(['type'=>$get('type'),'mode'=>$get('mode'),'value'=>$get('value'),'all_services'=>(bool)$get('all_services'),'all_sources'=>(bool)$get('all_sources'),'enabled'=>false]);
-   $result=app(CommercialRuleSimulationService::class)->simulate($rule,$service,$source,$participants,['contract_date'=>$get('simulation_contract_date'),'booking_date'=>$get('simulation_booking_date'),'service_ids'=>(array)($get('services')??[]),'source_ids'=>(array)($get('sources')??[])]);
-   $ordinary=$result['ordinary']===null?'Sin precio configurado':self::formatMoney($result['ordinary']); $final=self::formatMoney($result['final']);
-   [$whole,$fraction]=array_pad(explode('.',$result['final'],2),2,'0'); $cents=((int)$whole*100)+(int)str_pad(substr($fraction,0,2),2,'0'); $per=self::formatMoney(number_format(intdiv($cents+intdiv($participants,2),$participants)/100,2,'.',''));
-   $saving=$result['ordinary']!==null&&$cents<=(((int)explode('.',$result['ordinary'])[0])*100+(int)str_pad(substr(explode('.',$result['ordinary'])[1]??'0',0,2),2,'0'))?number_format((1-($cents/((((int)explode('.',$result['ordinary'])[0])*100)+(int)str_pad(substr(explode('.',$result['ordinary'])[1]??'0',0,2),2,'0'))))*100,2,',','').' %':'No disponible';
-   return "Precio ordinario: {$ordinary}\nImporte final: {$final}\nEquivalente por participante: {$per}\nAhorro: {$saving}";
-  } catch(\Throwable $e) { return 'No se puede simular con la configuración actual: '.$e->getMessage(); }
- }
- private static function formatMoney(string $value): string { return number_format((float)$value,2,',','.').' €'; }
+use App\Models\CommercialRule; use App\Models\Service; use App\Models\Source; use App\Services\CommercialRuleSimulationService;
+use Filament\Forms\Components\{DatePicker,Placeholder,Select,TextInput,Textarea,Toggle}; use Filament\Schemas\Components\{Grid,Group,Section}; use Filament\Schemas\Components\Utilities\{Get,Set}; use Filament\Schemas\Schema; use Illuminate\Support\HtmlString;
+class CommercialRuleForm {
+ public static function configure(Schema $schema): Schema { return $schema->components([Grid::make(5)->columnSpanFull()->schema([Group::make([self::general(),self::conditions(),self::validity(),self::behavior()])->columnSpan(['default'=>5,'lg'=>3]),Group::make([self::preview(),self::summary()])->columnSpan(['default'=>5,'lg'=>2])])]); }
+ private static function general(): Section { return Section::make('Información general')->schema([TextInput::make('name')->label('Nombre')->required(),Textarea::make('description')->label('Descripción'),Select::make('type')->label('Tipo')->options(['tarifa'=>'Tarifa','promocion'=>'Promoción'])->required()->live(),Select::make('mode')->label('Modalidad')->options(fn(Get $get)=>self::modes($get('type')))->required()->live(),TextInput::make('value')->label(fn(Get $get)=>$get('mode')==='percentage_discount'?'Porcentaje':'Valor')->numeric()->minValue(0)->required()]); }
+ private static function conditions(): Section { return Section::make('Condiciones')->schema([Toggle::make('is_group')->label('Oferta para grupos')->default(false)->live()->afterStateUpdated(function(Set $set,Get $get): void { if($get('is_group') && (int)($get('min_participants')??0)<10)$set('min_participants',10); }),Toggle::make('all_services')->label('Todos los servicios')->default(true)->live(),Select::make('services')->label('Servicios seleccionados')->relationship('services','name')->multiple()->searchable()->preload()->visible(fn(Get $get)=>!$get('all_services')),Toggle::make('all_sources')->label('Todos los orígenes')->default(true)->live(),Select::make('sources')->label('Orígenes seleccionados')->relationship('sources','name')->multiple()->searchable()->preload()->visible(fn(Get $get)=>!$get('all_sources')),TextInput::make('min_participants')->label('Participantes mínimos')->numeric()->integer()->minValue(fn(Get $get)=>(bool)$get('is_group')?10:1),TextInput::make('max_participants')->label('Participantes máximos')->numeric()->integer()->minValue(1)->required(fn(Get $get)=>(bool)$get('is_group'))])->columns(2); }
+ private static function validity(): Section { return Section::make('Vigencia')->schema([DatePicker::make('contract_starts_at')->label('Contratación desde'),DatePicker::make('contract_ends_at')->label('Contratación hasta'),DatePicker::make('booking_starts_at')->label('Realización desde'),DatePicker::make('booking_ends_at')->label('Realización hasta')])->columns(2); }
+ private static function behavior(): Section { return Section::make('Comportamiento')->schema([Toggle::make('stackable')->label('Acumulable')->default(false),TextInput::make('priority')->label('Prioridad')->numeric()->integer()->default(0)->required(),Toggle::make('enabled')->label('Habilitada')->default(false)])->columns(3); }
+ private static function preview(): Section { return Section::make('Vista previa de la oferta')->schema([Select::make('simulation_service_id')->label('Servicio')->options(fn()=>Service::orderBy('name')->pluck('name','id'))->searchable()->live(),Select::make('simulation_source_id')->label('Origen')->options(fn()=>Source::orderBy('name')->pluck('name','id'))->searchable()->live(),TextInput::make('simulation_participants')->label('Participantes')->numeric()->integer()->minValue(1)->default(1)->live(),Placeholder::make('simulation_result')->label('Ejemplo económico')->content(fn(Get $get)=>self::simulationResult($get))->columnSpanFull()]); }
+ private static function summary(): Section { return Section::make('Resumen de condiciones')->schema([Placeholder::make('conditions_summary')->hiddenLabel()->content(fn(Get $get)=>self::conditionsSummary($get))]); }
+ private static function simulationResult(Get $get): HtmlString|string { $service=Service::find($get('simulation_service_id')); $source=Source::find($get('simulation_source_id'))??new Source(); $p=(int)$get('simulation_participants'); if(!$service||$p<1)return 'Selecciona un servicio y participantes.'; try{$rule=new CommercialRule(['type'=>$get('type'),'mode'=>$get('mode'),'value'=>$get('value'),'is_group'=>(bool)$get('is_group'),'all_services'=>(bool)$get('all_services'),'all_sources'=>(bool)$get('all_sources'),'min_participants'=>$get('min_participants')?:null,'max_participants'=>$get('max_participants')?:null,'contract_starts_at'=>$get('contract_starts_at'),'contract_ends_at'=>$get('contract_ends_at'),'booking_starts_at'=>$get('booking_starts_at'),'booking_ends_at'=>$get('booking_ends_at'),'enabled'=>false]);$r=app(CommercialRuleSimulationService::class)->simulate($rule,$service,$source,$p,['service_ids'=>(array)($get('services')??[]),'source_ids'=>(array)($get('sources')??[])]);$ordinary=$r['ordinary'];$final=$r['final'];$money=fn($v)=>$v===null?'Sin precio configurado':number_format((float)$v,2,',','.').' €';$adjust=$ordinary===null?'Sin precio ordinario':$money((float)$ordinary-(float)$final);$equiv=$p>0?$money((float)$final/$p):'Sin calcular';$saving=$ordinary!==null&&((float)$ordinary>0)?number_format(((float)$ordinary-(float)$final)/(float)$ordinary*100,2,',','.').' %':'';$warning=implode(' ',(array)($r['warnings']??[]));return new HtmlString('<div class="space-y-3"><div class="text-sm text-gray-500">Ejemplo económico · '.($get('is_group')?'Oferta para grupos':'Oferta general').'</div><div class="grid grid-cols-2 gap-3"><div><div class="text-xs text-gray-500">Precio ordinario</div><div>'.($ordinary!==null?'<s>'.$money($ordinary).'</s>':$money(null)).'</div></div><div><div class="text-xs text-gray-500">Descuento o ajuste</div><div>'.$adjust.'</div></div><div><div class="text-xs text-gray-500">Equivalente por participante</div><div>'.$equiv.'</div></div><div><div class="text-xs text-gray-500">Ahorro</div><div>'.$saving.'</div></div></div><div class="text-xl font-semibold text-primary-600">Precio final: '.$money($final).'</div>'.($warning?'<div class="text-sm text-warning-600">'.$warning.'</div>':'').'</div>');}catch(\Throwable $e){return 'Configuración incompleta o incompatible: '.$e->getMessage();} }
+ private static function conditionsSummary(Get $get): string { return 'Modalidad: '.($get('mode')?:'sin definir').' · Importe: '.($get('value')?:'sin definir').' · Oferta: '.($get('is_group')?'para grupos':'general').' · Participantes: '.($get('min_participants')?:'sin mínimo').' a '.($get('max_participants')?:'sin máximo').' · Acumulable: '.($get('stackable')?'Sí':'No'); }
  private static function modes(?string $type): array { return $type==='tarifa'?['fixed_booking'=>'Precio fijo por reserva','per_participant'=>'Precio por participante']:['percentage_discount'=>'Descuento porcentual','fixed_discount_booking'=>'Descuento fijo por reserva','fixed_discount_participant'=>'Descuento fijo por participante']; }
 }

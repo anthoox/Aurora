@@ -22,7 +22,7 @@ final class CommercialRuleCalculator
 
     public function calculateDraft(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
     {
-        return $this->calculateInternal($service, $source, $participants, $rules, $manual, array_merge($context ?? [], ['simulation' => true]));
+        return $this->calculateInternal($service, $source, $participants, $rules, $manual, array_merge($context ?? [], ['_draft_token' => new \stdClass()]));
     }
 
     private function calculateInternal(Service $service, Source $source, int $participants, ?array $rules = null, ?array $manual = null, ?array $context = null): array
