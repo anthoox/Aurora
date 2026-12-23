@@ -25,6 +25,10 @@ class CreateBooking extends CreateRecord
         $reason = BookingCalendarOverride::takeReason($data);
 
         $raw = $this->form->getRawState();
+        $commercialRuleIds = array_values(array_filter(array_map('intval', (array) ($raw['commercial_rule_ids'] ?? []))));
+        if ($commercialRuleIds !== []) {
+            throw ValidationException::withMessages(['commercial_rule_ids' => 'La aplicación de tarifas y promociones en reservas todavía no está disponible. Guarda la reserva sin condiciones comerciales.']);
+        }
         foreach (['economic_custom_enabled', 'economic_custom_amount', 'economic_discount_enabled', 'economic_discount_type', 'economic_discount_value', 'economic_reason', 'economic_changed', 'economic_recalculate'] as $field) {
             unset($data[$field]);
         }
